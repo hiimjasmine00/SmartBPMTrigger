@@ -1,5 +1,5 @@
 {
-    "geode": "5.1.0",
+    "geode": "5.7.1",
     "gd": {
         "android": "2.2081",
         "win": "2.2081",
@@ -196,7 +196,7 @@
         }
     },
     "dependencies": {
-        "alphalaneous.good_grid": ">=v1.1.0"
+        "alphalaneous.good_grid": ">=v2.0.0"
     },
     "links": {
         "community": "https://discord.gg/QVKmbvBXA7",
