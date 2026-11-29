@@ -1,7 +1,9 @@
+#include <Geode/cocos/extensions/GUI/CCControlExtension/ColorPickerDelegate.h>
+#include <Geode/ui/SliderNode.hpp>
 #include <Geode/ui/TextInput.hpp>
 #include <Geode/utils/cocos.hpp>
 
-class SBTColorWidget : public cocos2d::CCLayer, public TextInputDelegate, public cocos2d::extension::ColorPickerDelegate {
+class SBTColorWidget : public cocos2d::CCLayer, public cocos2d::extension::ColorPickerDelegate {
 protected:
     cocos2d::ccColor4B m_color;
     float m_width;
@@ -18,22 +20,21 @@ protected:
     geode::TextInput* m_blueInput;
     geode::TextInput* m_alphaInput;
     geode::TextInput* m_widthInput;
-    Slider* m_redSlider;
-    Slider* m_greenSlider;
-    Slider* m_blueSlider;
-    Slider* m_alphaSlider;
-    Slider* m_widthSlider;
+    geode::SliderNode* m_redSlider;
+    geode::SliderNode* m_greenSlider;
+    geode::SliderNode* m_blueSlider;
+    geode::SliderNode* m_alphaSlider;
+    geode::SliderNode* m_widthSlider;
     cocos2d::CCDrawNode* m_redNode;
     cocos2d::CCDrawNode* m_greenNode;
     cocos2d::CCDrawNode* m_blueNode;
     cocos2d::CCDrawNode* m_alphaNode;
     cocos2d::CCSprite* m_widthSprite;
     bool m_disableDelegate;
+    bool m_initialized;
 
     bool init(const cocos2d::ccColor4B&, float, geode::Function<void(const cocos2d::ccColor4B&, float)>);
     void hideSliderBackgrounds();
-    void sliderChanged(cocos2d::CCObject*);
-    void textChanged(CCTextInputNode*) override;
     void updatePicker();
     void updateRed(bool, bool, bool);
     void updateGreen(bool, bool, bool);

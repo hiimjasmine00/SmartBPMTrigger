@@ -1,4 +1,5 @@
-#include <cocos2d.h>
+#include <ccTypes.h>
+#include <matjson.hpp>
 
 class SBTTriggerData : public cocos2d::CCObject {
 public:
@@ -8,7 +9,8 @@ public:
     bool m_changed;
     int m_beats;
 
-    static SBTTriggerData* create(std::string_view str, int beats);
+    static SBTTriggerData* fromString(std::string_view str, int beats);
+    static SBTTriggerData* fromJson(const matjson::Value& json, int beats);
 
-    std::string getSaveString();
+    matjson::Value toJson();
 };

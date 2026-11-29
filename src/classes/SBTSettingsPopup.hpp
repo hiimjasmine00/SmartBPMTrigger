@@ -3,7 +3,7 @@
 #include <Geode/ui/Popup.hpp>
 #include <Geode/ui/TextInput.hpp>
 
-class SBTSettingsPopup : public geode::Popup, public TextInputDelegate {
+class SBTSettingsPopup : public geode::Popup {
 protected:
     LevelEditorLayer* m_layer;
     geode::Ref<SBTColorWidget> m_colorWidget;
@@ -16,14 +16,12 @@ protected:
     std::array<geode::FloatSettingV3*, 5> m_guidelineWidthSettings;
     std::array<geode::BoolSettingV3*, 6> m_guidelineSnapSettings;
     geode::FloatSettingV3* m_spawnBPMSetting;
-    Slider* m_loopBPMSlider;
+    geode::SliderNode* m_loopBPMSlider;
     geode::TextInput* m_loopBPMInput;
 
     bool init(LevelEditorLayer*);
     void onBar(cocos2d::CCObject*);
     void onToggleSnap(cocos2d::CCObject*);
-    void sliderChanged(cocos2d::CCObject*);
-    void textChanged(CCTextInputNode*) override;
     void onGuidelineSnap(cocos2d::CCObject*);
     void onCreateLoop(cocos2d::CCObject*);
     void showPicker(cocos2d::CCSprite*, geode::Color4BSettingV3*, geode::FloatSettingV3*);

@@ -131,9 +131,7 @@ void SBTOptionsPopup::onBar(CCObject* sender) {
     node->setVisible(false);
     m_colorWidget->setValues(m_colors[tag], m_widths[tag]);
     m_mainLayer->addChild(m_colorWidget);
-    auto normalImage = static_cast<CCSprite*>(m_closeBtn->getNormalImage());
-    normalImage->setDisplayFrame(SmartBPMTrigger::getSpriteFrameCache()->spriteFrameByName("GJ_backBtn_001.png"));
-    normalImage->setScale(0.74f);
+    SmartBPMTrigger::switchToFrame(m_closeBtn, "GJ_backBtn_001.png", 0.74f);
     m_barSprite->stopAllActions();
     m_barSprite->runAction(CCMoveTo::create(0.2f, { 90.0f, 150.0f }));
     m_barSpriteMenu->stopAllActions();
@@ -311,9 +309,7 @@ void SBTOptionsPopup::FLAlert_Clicked(FLAlertLayer* layer, bool btn2) {
 void SBTOptionsPopup::closeBar() {
     auto barButton = static_cast<CCMenuItemSprite*>(m_barSpriteMenu->getChildByTag(m_index));
     auto barSprite = static_cast<CCNodeRGBA*>(barButton->getNormalImage());
-    auto normalImage = static_cast<CCSprite*>(m_closeBtn->getNormalImage());
-    normalImage->setDisplayFrame(SmartBPMTrigger::getSpriteFrameCache()->spriteFrameByName("GJ_closeBtn_001.png"));
-    normalImage->setScale(0.8f);
+    SmartBPMTrigger::switchToFrame(m_closeBtn, "GJ_closeBtn_001.png", 0.8f);
     m_barSprite->stopAllActions();
     auto scaleX = barSprite->getScaleX();
     if (m_barSprite->getScaleX() != scaleX) {

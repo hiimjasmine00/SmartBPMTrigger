@@ -4,7 +4,6 @@
 #include <Geode/binding/EditorUI.hpp>
 #include <Geode/binding/LevelEditorLayer.hpp>
 #include <Geode/binding/SpawnTriggerGameObject.hpp>
-#include <Geode/binding/Slider.hpp>
 #include <Geode/binding/UndoObject.hpp>
 #include <jasmine/setting.hpp>
 
@@ -173,20 +172,32 @@ bool SBTSettingsPopup::init(LevelEditorLayer* layer) {
 
     m_spawnBPMSetting = jasmine::setting::get<double>("spawn-bpm");
 
-    m_loopBPMSlider = Slider::create(this, menu_selector(SBTSettingsPopup::sliderChanged), 0.8f);
-    m_loopBPMSlider->setPosition({ 200.0f, 60.0f });
-    m_loopBPMSlider->setValue(m_spawnBPMSetting->getValue() / 1000.0);
-    m_loopBPMSlider->setID("loop-bpm-slider");
-    m_mainLayer->addChild(m_loopBPMSlider);
-
     m_loopBPMInput = TextInput::create(70.0f, "BPM");
     m_loopBPMInput->setPosition({ 200.0f, 90.0f });
     m_loopBPMInput->setString(fmt::format("{:.3f}", m_spawnBPMSetting->getValue()));
-    m_loopBPMInput->setDelegate(this);
+    m_loopBPMInput->setCallback([this](const std::string& str) {
+        double value;
+        if (auto num = numFromString<double>(str)) value = num.unwrap();
+        else value = m_spawnBPMSetting->getValue();
+        m_spawnBPMSetting->setValue(std::clamp(round(value * 1000.0) / 1000.0, 0.0, 1000.0));
+        m_loopBPMSlider->setValue(m_spawnBPMSetting->getValue());
+    });
     m_loopBPMInput->setMaxCharCount(7);
     m_loopBPMInput->setFilter(".0123456789");
     m_loopBPMInput->setID("loop-bpm-input");
     m_mainLayer->addChild(m_loopBPMInput);
+
+    m_loopBPMSlider = SliderNode::create([this](SliderNode* slider, float rawValue) {
+        auto value = round(rawValue * 1000.0) / 1000.0;
+        m_spawnBPMSetting->setValue(value);
+        m_loopBPMInput->setString(value == 1000.0 ? "1000.00" : fmt::format("{:.3f}", value));
+    });
+    m_loopBPMSlider->setPosition({ 200.0f, 60.0f });
+    m_loopBPMSlider->setMin(0.0f);
+    m_loopBPMSlider->setMax(1000.0f);
+    m_loopBPMSlider->setValue(m_spawnBPMSetting->getValue());
+    m_loopBPMSlider->setID("loop-bpm-slider");
+    m_mainLayer->addChild(m_loopBPMSlider);
 
     auto ui = layer->m_editorUI;
     auto objectSelected = ui->m_selectedObject || (ui->m_selectedObjects && ui->m_selectedObjects->count() > 0);
@@ -214,9 +225,9 @@ bool SBTSettingsPopup::init(LevelEditorLayer* layer) {
     bottomMenu->setOpacity(127 + (objectSelected * 128));
     bottomMenu->updateLayout();
 
-    m_otherNodes.reserve(m_mainLayer->getChildrenCount() - 3);
+    m_otherNodes.reserve(m_mainLayer->getChildrenCount() - 4);
     for (auto child : CCArrayExt<CCNode*>(m_mainLayer->getChildren())) {
-        if (child != m_buttonMenu && child != m_title && child != m_bgSprite) {
+        if (child != m_buttonMenu && child != m_title && child != m_bgSprite && child != m_closeBtn) {
             m_otherNodes.push_back(child);
         }
     }
@@ -234,20 +245,6 @@ void SBTSettingsPopup::onBar(CCObject* sender) {
 
 void SBTSettingsPopup::onToggleSnap(CCObject* sender) {
     m_guidelineSnapSettings[sender->getTag()]->setValue(!static_cast<CCMenuItemToggler*>(sender)->m_toggled);
-}
-
-void SBTSettingsPopup::sliderChanged(CCObject* sender) {
-    auto value = round(static_cast<SliderThumb*>(sender)->getValue() * 1000000.0) / 1000.0;
-    m_spawnBPMSetting->setValue(value);
-    m_loopBPMInput->setString(value == 1000.0 ? "1000.00" : fmt::format("{:.3f}", value));
-}
-
-void SBTSettingsPopup::textChanged(CCTextInputNode* input) {
-    double value;
-    if (auto num = numFromString<double>(input->getString())) value = num.unwrap();
-    else value = m_spawnBPMSetting->getValue();
-    m_spawnBPMSetting->setValue(std::clamp(round(value * 1000.0) / 1000.0, 0.0, 1000.0));
-    m_loopBPMSlider->setValue(m_spawnBPMSetting->getValue() / 1000.0);
 }
 
 CCPoint getDifference(float x) {
@@ -322,7 +319,7 @@ void SBTSettingsPopup::onCreateLoop(CCObject* sender) {
         }
     }
 
-    auto groupID = layer->getNextFreeGroupID(gd::unordered_set<int>());
+    auto groupID = layer->getNextFreeGroupID({});
     auto firstID = groupID;
     auto mainTrigger = static_cast<EffectGameObject*>(ui->createObject(1268, { x, y + 90.0f }));
     mainTrigger->setTargetID(groupID);
@@ -343,7 +340,7 @@ void SBTSettingsPopup::onCreateLoop(CCObject* sender) {
             layer->addObjectToGroup(object, oldID);
             if (j == 0) {
                 delay = i != lastIndex ? diff - sum : std::max(60.0f / spawnBPM - sum, 0.0f);
-                groupID = i != lastIndex ? layer->getNextFreeGroupID(gd::unordered_set<int>()) : firstID;
+                groupID = i != lastIndex ? layer->getNextFreeGroupID({}) : firstID;
                 auto spawnTrigger = static_cast<SpawnTriggerGameObject*>(ui->createObject(1268, { object->getRealPosition().x, y + 60.0f }));
                 layer->addObjectToGroup(spawnTrigger, oldID);
                 spawnTrigger->m_spawnDelay = delay;
@@ -371,9 +368,7 @@ void SBTSettingsPopup::showPicker(CCSprite* barSprite, Color4BSettingV3* colorSe
     for (auto node : m_otherNodes) {
         node->setVisible(false);
     }
-    auto normalImage = static_cast<CCSprite*>(m_closeBtn->getNormalImage());
-    normalImage->setDisplayFrame(SmartBPMTrigger::getSpriteFrameCache()->spriteFrameByName("GJ_backBtn_001.png"));
-    normalImage->setScale(0.74f);
+    SmartBPMTrigger::switchToFrame(m_closeBtn, "GJ_backBtn_001.png", 0.74f);
 }
 
 void SBTSettingsPopup::onClose(CCObject* sender) {
@@ -386,9 +381,7 @@ void SBTSettingsPopup::onClose(CCObject* sender) {
         for (auto node : m_otherNodes) {
             node->setVisible(true);
         }
-        auto normalImage = static_cast<CCSprite*>(m_closeBtn->getNormalImage());
-        normalImage->setDisplayFrame(SmartBPMTrigger::getSpriteFrameCache()->spriteFrameByName("GJ_closeBtn_001.png"));
-        normalImage->setScale(0.8f);
+        SmartBPMTrigger::switchToFrame(m_closeBtn, "GJ_closeBtn_001.png", 0.8f);
         setTitle("Smart BPM Trigger");
     }
     else Popup::onClose(sender);

@@ -2,10 +2,11 @@
 #include <Geode/utils/string.hpp>
 #include <Geode/utils/StringBuffer.hpp>
 #include <jasmine/setting.hpp>
+#include <matjson/std.hpp>
 
 using namespace geode::prelude;
 
-SBTTriggerData* SBTTriggerData::create(std::string_view str, int beats) {
+SBTTriggerData* SBTTriggerData::fromString(std::string_view str, int beats) {
     auto ret = new SBTTriggerData();
     ret->m_beats = beats;
 
@@ -100,36 +101,89 @@ SBTTriggerData* SBTTriggerData::create(std::string_view str, int beats) {
     return ret;
 }
 
-std::string SBTTriggerData::getSaveString() {
-    StringBuffer ret;
+SBTTriggerData* SBTTriggerData::fromJson(const matjson::Value& json, int beats) {
+    auto ret = new SBTTriggerData();
+    ret->m_beats = beats;
 
-    if (!m_colors.empty()) {
-        ret.append("1,");
-        for (int i = 0; i < m_beats; i++) {
-            if (i > 0) ret.append('~');
-            auto& [r, g, b, a] = m_colors[i];
-            ret.append(fmt::to_string<uint32_t>(r << 24 | g << 16 | b << 8 | a));
+    auto bpmColor = jasmine::setting::getValue<ccColor4B>("beats-per-minute-color");
+    auto bpmWidth = jasmine::setting::getValue<float>("beats-per-minute-width");
+    auto bpbColor = jasmine::setting::getValue<ccColor4B>("beats-per-bar-color");
+    auto bpbWidth = jasmine::setting::getValue<float>("beats-per-bar-width");
+
+    auto hasChanged = false;
+
+    if (auto colorsRes = json.get<std::vector<ccColor4B>>("colors")) {
+        auto& colors = colorsRes.unwrap();
+        for (int i = 0; i < beats && i < colors.size(); i++) {
+            ret->m_colors.emplace_back(colors[i]);
         }
     }
 
-    if (!m_widths.empty()) {
-        if (ret.size() > 0) ret.append(',');
-        ret.append("2,");
-        for (int i = 0; i < m_beats; i++) {
-            if (i > 0) ret.append('~');
-            ret.append(fmt::to_string(m_widths[i]));
+    if (auto widthsRes = json.get<std::vector<float>>("widths")) {
+        auto& widths = widthsRes.unwrap();
+        for (int i = 0; i < beats && i < widths.size(); i++) {
+            ret->m_widths.push_back(widths[i]);
         }
     }
 
-    if (m_disabled) {
-        if (ret.size() > 0) ret.append(',');
-        ret.append("3,1");
+    if (auto disabledRes = json.get<bool>("disabled")) {
+        ret->m_disabled = disabledRes.unwrap();
     }
 
-    if (m_changed) {
-        if (ret.size() > 0) ret.append(',');
-        ret.append("4,1");
+    if (auto changedRes = json.get<bool>("changed")) {
+        hasChanged = true;
+        ret->m_changed = changedRes.unwrap();
     }
 
-    return ret.str();
+    if (!hasChanged) {
+        for (int i = 0; i < ret->m_colors.size(); i++) {
+            if (i == 0 && ret->m_colors[i] != bpmColor) {
+                ret->m_changed = true;
+                break;
+            }
+            else if (i != 0 && ret->m_colors[i] != bpbColor) {
+                ret->m_changed = true;
+                break;
+            }
+        }
+
+        if (!ret->m_changed) {
+            for (int i = 0; i < ret->m_widths.size(); i++) {
+                if (i == 0 && ret->m_widths[i] != bpmWidth) {
+                    ret->m_changed = true;
+                    break;
+                }
+                else if (i != 0 && ret->m_widths[i] != bpbWidth) {
+                    ret->m_changed = true;
+                    break;
+                }
+            }
+        }
+    }
+
+    if (ret->m_colors.size() < beats) {
+        for (int i = ret->m_colors.size(); i < beats; i++) {
+            ret->m_colors.push_back(i == 0 ? bpmColor : bpbColor);
+        }
+    }
+
+    if (ret->m_widths.size() < beats) {
+        for (int i = ret->m_widths.size(); i < beats; i++) {
+            ret->m_widths.push_back(i == 0 ? bpmWidth : bpbWidth);
+        }
+    }
+
+    ret->autorelease();
+    return ret;
+}
+
+matjson::Value SBTTriggerData::toJson() {
+    matjson::Value ret;
+
+    if (!m_colors.empty()) ret.set("colors", m_colors);
+    if (!m_widths.empty()) ret.set("widths", m_widths);
+    if (m_disabled) ret.set("disabled", true);
+    if (m_changed) ret.set("changed", true);
+
+    return ret;
 }

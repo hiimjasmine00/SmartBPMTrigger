@@ -1,12 +1,12 @@
 {
-    "geode": "5.1.0",
+    "geode": "6.1.0",
     "gd": {
-        "android": "2.2081",
-        "win": "2.2081",
-        "mac": "2.2081",
-        "ios": "2.2081"
+        "android": "2.2091",
+        "win": "2.2091",
+        "mac": "2.2091",
+        "ios": "2.2091"
     },
-    "version": "v1.2.4",
+    "version": "v1.3.0",
     "id": "hiimjasmine00.smart_bpm_trigger",
     "name": "Smart BPM Trigger",
     "developer": "hiimjasmine00",
@@ -196,7 +196,9 @@
         }
     },
     "dependencies": {
-        "alphalaneous.good_grid": ">=v1.1.0"
+        "geode.node-ids": ">=v1.1.0",
+        "alphalaneous.good_grid": ">=v2.0.0-beta.1",
+        "alphalaneous.level-storage-api": ">=v1.0.0"
     },
     "links": {
         "community": "https://discord.gg/QVKmbvBXA7",

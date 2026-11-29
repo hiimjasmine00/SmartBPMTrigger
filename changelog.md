@@ -1,4 +1,9 @@
 # Smart BPM Trigger Changelog
+## v1.3.0 (2026-11-28)
+- Ported to Geometry Dash v2.209 / Geode SDK v6.0.0
+- Moved level storage to "Level Storage API" by Alphalaneous
+- Temporarily moved the settings button to the top of the editor to accomodate the new editor UI
+
 ## v1.2.4 (2026-02-27)
 - Fixed setting change events
 
